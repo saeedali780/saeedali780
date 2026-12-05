@@ -199,15 +199,18 @@ def fetch_repos(net, user):
         page += 1
     own = [r for r in repos if not r["fork"] and not r["private"]]
     out = {"public_repos": len(own), "stars": sum(r["stargazers_count"] for r in own), "downloads": 0, "repos": {}}
+    rate_limited = False
     for r in own:
         dl, tag = 0, None
-        try:
-            rels = json.loads(net.get(f"https://api.github.com/repos/{user}/{r['name']}/releases?per_page=100", f"releases-{r['name']}.json"))
-            rels = [x for x in rels if not x.get("draft")]
-            dl = sum(a["download_count"] for x in rels for a in x.get("assets", []))
-            tag = next((x["tag_name"] for x in rels if not x.get("prerelease")), None)
-        except SourceError:
-            pass
+        if not rate_limited:
+            try:
+                rels = json.loads(net.get(f"https://api.github.com/repos/{user}/{r['name']}/releases?per_page=100", f"releases-{r['name']}.json"))
+                rels = [x for x in rels if not x.get("draft")]
+                dl = sum(a["download_count"] for x in rels for a in x.get("assets", []))
+                tag = next((x["tag_name"] for x in rels if not x.get("prerelease")), None)
+            except SourceError as e:
+                if "403" in str(e):
+                    rate_limited = True
         out["downloads"] += dl
         out["repos"][r["name"]] = {"stars": r["stargazers_count"], "downloads": dl, "tag": tag,
                                    "description": r.get("description") or "", "language": r.get("language") or ""}

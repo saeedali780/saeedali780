@@ -282,8 +282,9 @@ def app_fact(a, data, P):
             parts.append(repo["tag"])
         elif key == "downloads" and repo.get("downloads") is not None and a.get("repo"):
             parts.append(f"{fmt(repo['downloads'])} downloads")
-        elif key == "stars" and repo.get("stars") is not None and a.get("repo"):
-            parts.append(f"{fmt(repo['stars'])} stars")
+        elif key == "stars" and repo.get("stars"):
+            st = repo["stars"]
+            parts.append(f"{fmt(st)} {'star' if st == 1 else 'stars'}")
         elif key == "martva_downloads" and "martva_downloads" in P:
             parts.append(f"{P['martva_downloads']['value']} downloads")
         elif key == "rating" and mv.get("martva_count", 0) > 0:
